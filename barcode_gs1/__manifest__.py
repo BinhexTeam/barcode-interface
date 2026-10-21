@@ -1,6 +1,6 @@
 {
     "name": "Barcode GS1",
-    "version": "18.0.1.0.0",
+    "version": "17.0.1.0.0",
     "category": "Hidden",
     "summary": "GS1 barcode parsing (GS1-128, application identifiers)",
     "author": "Binhex, Odoo Community Association (OCA)",
