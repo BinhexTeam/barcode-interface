@@ -17,7 +17,7 @@
             "barcode_gs1/static/src/js/gs1_parser.esm.js",
             "barcode_gs1/static/src/js/gs1_startup.esm.js",
         ],
-        "web.assets_unit_tests": [
+        "web.qunit_suite_tests": [
             "barcode_gs1/static/tests/**/*",
         ],
     },
