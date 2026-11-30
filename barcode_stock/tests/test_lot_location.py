@@ -20,7 +20,7 @@ class TestBarcodeLotLocation(TransactionCase):
         cls.product = cls.env["product.product"].create(
             {
                 "name": "Duck confit",
-                "is_storable": True,
+                "type": "product",
                 "tracking": "lot",
                 "categ_id": cls.category.id,
             }

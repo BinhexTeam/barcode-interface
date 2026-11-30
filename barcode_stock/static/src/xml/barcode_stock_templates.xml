@@ -125,9 +125,9 @@
                     >
                         <i class="fa fa-info-circle me-1" /> Information
                         <div
-                        t-if="state.activeTab === 'info'"
-                        class="ilx-kw-tab-indicator"
-                    />
+                            t-if="state.activeTab === 'info'"
+                            class="ilx-kw-tab-indicator"
+                        />
                     </button>
                     <button
                         t-att-class="state.activeTab === 'todo' ? 'ilx-kw-tab active' : 'ilx-kw-tab'"
@@ -135,9 +135,9 @@
                     >
                         <i class="fa fa-list me-1" /> To Do
                         <div
-                        t-if="state.activeTab === 'todo'"
-                        class="ilx-kw-tab-indicator"
-                    />
+                            t-if="state.activeTab === 'todo'"
+                            class="ilx-kw-tab-indicator"
+                        />
                     </button>
                     <button
                         t-att-class="state.activeTab === 'done' ? 'ilx-kw-tab active' : 'ilx-kw-tab'"
@@ -145,9 +145,9 @@
                     >
                         <i class="fa fa-check-circle me-1" /> Done
                         <div
-                        t-if="state.activeTab === 'done'"
-                        class="ilx-kw-tab-indicator"
-                    />
+                            t-if="state.activeTab === 'done'"
+                            class="ilx-kw-tab-indicator"
+                        />
                     </button>
                 </div>
 
@@ -246,15 +246,15 @@
                             <div class="ilx-kw-group-indicator" />
                             <h2 class="ilx-kw-group-title">
                                 <t t-esc="component.getGroupLevelLabel(level)" />: <t
-                                t-esc="groupKey"
-                            />
+                                    t-esc="groupKey"
+                                />
                             </h2>
                         </div>
                         <div class="ilx-kw-group-actions">
                             <span class="ilx-kw-group-badge">
                                 <t
-                                t-esc="component.countGroupEntries(groups[groupKey])"
-                            /> Items
+                                    t-esc="component.countGroupEntries(groups[groupKey])"
+                                /> Items
                             </span>
                         </div>
                     </div>
@@ -314,8 +314,8 @@
                                                 <span
                                                     class="ilx-kw-meta-text text-danger"
                                                 ><i
-                                                    class="fa fa-exclamation-triangle me-1"
-                                                />Urgent</span>
+                                                        class="fa fa-exclamation-triangle me-1"
+                                                    />Urgent</span>
                                             </t>
                                             <t t-else="">
                                                 <i
@@ -531,10 +531,10 @@
                             >
                                 <span class="ilx-kw-facet">
                                     <span class="ilx-kw-facet-text"><t
-                                        t-esc="filterLabels[filter]"
-                                    />: <t
-                                        t-esc="getFilterDisplayValue(filter)"
-                                    /></span>
+                                            t-esc="filterLabels[filter]"
+                                        />: <t
+                                            t-esc="getFilterDisplayValue(filter)"
+                                        /></span>
                                     <button
                                         type="button"
                                         class="ilx-kw-facet-remove"
@@ -989,8 +989,8 @@
                         >DETAILED OPERATIONS</div>
                         <div class="ilx-tx-v2-items-badge">
                             <t t-esc="state.lines.length" /> ITEM<t
-                            t-if="state.lines.length !== 1"
-                        >S</t>
+                                t-if="state.lines.length !== 1"
+                            >S</t>
                         </div>
                     </div>
 
@@ -1062,15 +1062,15 @@
                                     style="display: flex; justify-content: space-between; align-items: center;"
                                 >
                                     <span><i class="fa fa-cube" /> Reserved: <t
-                                        t-esc="line.qty || '0.00'"
-                                    /></span>
+                                            t-esc="line.qty || '0.00'"
+                                        /></span>
                                     <t t-if="line.available_qty !== undefined">
                                         <span
                                             t-att-style="line.is_available ? 'color: #16a34a; font-weight: 600;' : 'color: #dc2626; font-weight: 600;'"
                                         >
                                             <i class="fa fa-database" /> Available: <t
-                                            t-esc="line.available_qty"
-                                        />
+                                                t-esc="line.available_qty"
+                                            />
                                         </span>
                                     </t>
                                 </div>
@@ -1263,8 +1263,8 @@
                                         <t t-esc="product.default_code || 'No SKU'" />
                                         <span class="ilx-emp-v2-dot-sep">•</span>
                                         $<t
-                                        t-esc="product.standard_price ? product.standard_price.toFixed(2) : '0.00'"
-                                    />
+                                            t-esc="product.standard_price ? product.standard_price.toFixed(2) : '0.00'"
+                                        />
                                     </span>
                                 </div>
                                 <div class="ilx-emp-v2-status">
@@ -1369,7 +1369,7 @@
                         <t t-esc="remainingQty" />
                     </strong></span>
                     <span class="ilx-kw-meta-text" style="color: #4caf50;">Done: <strong
-                    >
+                        >
                         <t t-esc="doneQty" />
                     </strong></span>
                 </div>
@@ -1663,10 +1663,10 @@
                                             class="ilx-kw-eyebrow"
                                         >Cost / Sale Price</span>
                                         <span class="ilx-kw-value">$<t
-                                            t-esc="state.resultDetails.standard_price"
-                                        /> / $<t
-                                            t-esc="state.resultDetails.list_price"
-                                        /></span>
+                                                t-esc="state.resultDetails.standard_price"
+                                            /> / $<t
+                                                t-esc="state.resultDetails.list_price"
+                                            /></span>
                                     </div>
                                 </div>
                                 <div class="ilx-kw-info-row mt-3">
@@ -1681,16 +1681,16 @@
                                         >Tracking / Type</span>
                                         <span class="ilx-kw-value">
                                             <t
-                                            t-set="trackingLabels"
-                                            t-value="{'serial': 'By Serial', 'lot': 'By Lots', 'none': 'No Tracking'}"
-                                        />
+                                                t-set="trackingLabels"
+                                                t-value="{'serial': 'By Serial', 'lot': 'By Lots', 'none': 'No Tracking'}"
+                                            />
                                             <t
-                                            t-set="typeLabel"
-                                            t-value="state.resultDetails.is_storable ? 'Storable Product' : (state.resultDetails.type === 'service' ? 'Service' : state.resultDetails.type === 'combo' ? 'Combo' : 'Consumable')"
-                                        />
+                                                t-set="typeLabel"
+                                                t-value="state.resultDetails.is_storable ? 'Storable Product' : (state.resultDetails.type === 'service' ? 'Service' : state.resultDetails.type === 'combo' ? 'Combo' : 'Consumable')"
+                                            />
                                             <t
-                                            t-esc="trackingLabels[state.resultDetails.tracking] || state.resultDetails.tracking"
-                                        /> · <t t-esc="typeLabel" />
+                                                t-esc="trackingLabels[state.resultDetails.tracking] || state.resultDetails.tracking"
+                                            /> · <t t-esc="typeLabel" />
                                         </span>
                                     </div>
                                 </div>
@@ -1726,8 +1726,8 @@
                                             <span
                                                 class="ilx-kw-eyebrow"
                                             >Stock by Location (<t
-                                                t-esc="state.productStock.length"
-                                            />)</span>
+                                                    t-esc="state.productStock.length"
+                                                />)</span>
                                             <div style="margin-top: 4px;">
                                                 <t
                                                     t-foreach="state.productStock"
@@ -1855,8 +1855,8 @@
                                             <span
                                                 class="ilx-kw-eyebrow"
                                             >Current Stock (<t
-                                                t-esc="state.locationStock.length"
-                                            />)</span>
+                                                    t-esc="state.locationStock.length"
+                                                />)</span>
                                             <div style="margin-top: 4px;">
                                                 <t
                                                     t-foreach="paginatedStock"
@@ -1893,10 +1893,10 @@
                                                     <span
                                                         style="font-size: 0.8rem; color: #666;"
                                                     ><t
-                                                        t-esc="state.stockPage + 1"
-                                                    /> / <t
-                                                        t-esc="stockTotalPages"
-                                                    /></span>
+                                                            t-esc="state.stockPage + 1"
+                                                        /> / <t
+                                                            t-esc="stockTotalPages"
+                                                        /></span>
                                                     <button
                                                         class="btn btn-sm btn-secondary"
                                                         t-on-click="nextStockPage"

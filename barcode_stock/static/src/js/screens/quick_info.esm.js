@@ -1,3 +1,5 @@
+/** @odoo-module **/
+
 import {Component, onWillStart, useState} from "@odoo/owl";
 import {
     barcodeMatchAnyDomain,
