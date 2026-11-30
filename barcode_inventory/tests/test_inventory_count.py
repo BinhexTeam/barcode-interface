@@ -32,14 +32,14 @@ class TestBarcodeInventoryCount(TransactionCase):
             }
         )
         Product = cls.env["product.product"]
-        cls.product = Product.create({"name": "Count Untracked", "is_storable": True})
+        cls.product = Product.create({"name": "Count Untracked", "type": "product"})
         cls.lot_product = Product.create(
-            {"name": "Count Lot", "is_storable": True, "tracking": "lot"}
+            {"name": "Count Lot", "type": "product", "tracking": "lot"}
         )
         cls.serial_product = Product.create(
-            {"name": "Count Serial", "is_storable": True, "tracking": "serial"}
+            {"name": "Count Serial", "type": "product", "tracking": "serial"}
         )
-        cls.new_product = Product.create({"name": "Count New", "is_storable": True})
+        cls.new_product = Product.create({"name": "Count New", "type": "product"})
         cls.consumable = Product.create({"name": "Count Consumable", "type": "consu"})
         cls.lot = cls.env["stock.lot"].create(
             {
@@ -196,7 +196,7 @@ class TestBarcodeInventoryCount(TransactionCase):
         own_product = self.env["product.product"].create(
             {
                 "name": "Count Own Lot",
-                "is_storable": True,
+                "type": "product",
                 "tracking": "lot",
                 "company_id": self.company.id,
             }
@@ -456,25 +456,19 @@ class TestBarcodeInventoryCount(TransactionCase):
     def test_lot_names_suggested(self):
         other = self.env["res.company"].create({"name": "Barcode Lots Co"})
         self.env["stock.lot"].create(
-            [
-                {
-                    "name": "LOT-ELSEWHERE",
-                    "product_id": self.lot_product.id,
-                    "company_id": other.id,
-                },
-                {
-                    "name": "LOT-SHARED",
-                    "product_id": self.lot_product.id,
-                    "company_id": False,
-                },
-            ]
+            {
+                "name": "LOT-ELSEWHERE",
+                "product_id": self.lot_product.id,
+                "company_id": other.id,
+            }
         )
         names = self.Inventory.action_barcode_lot_names(
             self.location.id, self.lot_product.id
         )
         # The lots a count here can use, as _barcode_resolve_lot finds them.
+        # In 17.0 every lot belongs to a company (company_id is required), so
+        # only the location's company lots are suggested.
         self.assertIn("LOT-COUNT-1", names)
-        self.assertIn("LOT-SHARED", names)
         self.assertNotIn("LOT-ELSEWHERE", names)
         self.assertEqual(
             self.Inventory.action_barcode_lot_names(self.location.id, 0), []
@@ -482,7 +476,8 @@ class TestBarcodeInventoryCount(TransactionCase):
         # Looked up as the operator types, a few at a time.
         lot_names = self.Inventory.action_barcode_lot_names
         self.assertEqual(
-            lot_names(self.location.id, self.lot_product.id, "shared"), ["LOT-SHARED"]
+            lot_names(self.location.id, self.lot_product.id, "count"),
+            ["LOT-COUNT-1"],
         )
         self.assertEqual(
             len(lot_names(self.location.id, self.lot_product.id, "", limit=1)), 1
@@ -493,8 +488,11 @@ class TestBarcodeInventoryCount(TransactionCase):
             self.location.id, [{"product_id": self.product.id, "counted_qty": 10}]
         )
         self.assertEqual(self._qty(self.product), 10)
-        # The count is recorded all the same, as the back office does.
-        self.assertEqual(result["move_count"], 1)
+        # The count is closed all the same, but 17.0 creates no move for stock
+        # that does not change (stock_inventory refuses an adjustment without
+        # move lines), so there is no move to count.
+        self.assertTrue(result["done"])
+        self.assertEqual(result["move_count"], 0)
 
     def test_apply_count_over_split_stock(self):
         self.Quant.sudo().create(
