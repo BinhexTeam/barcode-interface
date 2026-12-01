@@ -1,14 +1,16 @@
+/** @odoo-module **/
 import {Component, useState} from "@odoo/owl";
-import {_t} from "@web/core/l10n/translation";
-import {useService} from "@web/core/utils/hooks";
-import {user} from "@web/core/user";
-import {imageUrl} from "@web/core/utils/urls";
-import {useBarcodeDispatcher} from "@barcode_scanner/js/hooks/use_barcode_dispatcher.esm";
 import {barcodeMenuTiles, barcodeScreens} from "@barcode_scanner/js/registries.esm";
+
+import {_t} from "@web/core/l10n/translation";
+import {url} from "@web/core/utils/urls";
+import {useBarcodeDispatcher} from "@barcode_scanner/js/hooks/use_barcode_dispatcher.esm";
+import {useService} from "@web/core/utils/hooks";
 
 export class MainScreen extends Component {
     setup() {
         this.store = useState(useService("barcodeStore"));
+        this.user = useService("user");
         this.avatarState = useState({failed: false});
         useBarcodeDispatcher();
     }
@@ -22,7 +24,7 @@ export class MainScreen extends Component {
     }
 
     get greeting() {
-        const tz = user.tz || "UTC";
+        const tz = this.user.tz || "UTC";
         const hour = new Intl.DateTimeFormat("en", {
             hour: "numeric",
             hour12: false,
@@ -35,7 +37,7 @@ export class MainScreen extends Component {
     }
 
     get userName() {
-        return user.name || "Operational Lead";
+        return this.user.name || "Operational Lead";
     }
 
     get userInitials() {
@@ -49,8 +51,12 @@ export class MainScreen extends Component {
     }
 
     get avatarUrl() {
-        const {partnerId, writeDate} = user;
-        return imageUrl("res.partner", partnerId, "avatar_128", {unique: writeDate});
+        const {partnerId} = this.user;
+        return url("/web/image", {
+            model: "res.partner",
+            id: partnerId,
+            field: "avatar_128",
+        });
     }
 
     onAvatarError() {

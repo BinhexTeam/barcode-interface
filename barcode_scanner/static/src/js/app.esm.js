@@ -1,14 +1,15 @@
-import {Component, onMounted, onWillStart, onWillUnmount, useState} from "@odoo/owl";
-import {registry} from "@web/core/registry";
-import {useService} from "@web/core/utils/hooks";
-
+/** @odoo-module **/
 import "@barcode_scanner/js/services/feedback_service.esm";
 
+import {Component, onMounted, onWillStart, onWillUnmount, useState} from "@odoo/owl";
 import {
     barcodeAppWidgets,
     barcodeScreens,
     barcodeStartupTasks,
 } from "@barcode_scanner/js/registries.esm";
+
+import {registry} from "@web/core/registry";
+import {useService} from "@web/core/utils/hooks";
 
 export class BarcodeScannerApp extends Component {
     setup() {

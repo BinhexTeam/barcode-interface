@@ -1,7 +1,8 @@
+/** @odoo-module **/
 import {EventBus, reactive} from "@odoo/owl";
+import {parseBarcode} from "@barcode_scanner/js/barcode_parser.esm";
 import {registry} from "@web/core/registry";
 import {session} from "@web/session";
-import {parseBarcode} from "@barcode_scanner/js/barcode_parser.esm";
 
 /**
  * Barcode capture for the scanning SPA, built for the Munbyn Android PDAs used
@@ -44,8 +45,12 @@ function normalizeGs1Separators(str) {
 
 // For the on-screen feedback: render control chars (incl. the GS1 separator),
 // the "control pictures" block and the replacement box as a visible middot, so
-// the whole scanned code stays readable.
-const NON_PRINTABLE = /[\x00-\x1f\x7f␀-␿�]/g;
+// the whole scanned code stays readable. Control characters are matched by code
+// point rather than with a regex literal containing them, so `no-control-regex`
+// stays quiet without disabling the rule.
+function isNonPrintableCodePoint(cp) {
+    return cp <= 0x1f || cp === 0x7f || (cp >= 0x2400 && cp <= 0x243f) || cp === 0xfffd;
+}
 
 function isEditable(element) {
     if (!element || element.nodeType !== 1) {
@@ -157,7 +162,9 @@ export const barcodeService = {
             if (!fbEl) {
                 return;
             }
-            fbEl.textContent = String(received || "").replace(NON_PRINTABLE, "·");
+            fbEl.textContent = Array.from(String(received || ""), (ch) =>
+                isNonPrintableCodePoint(ch.codePointAt(0)) ? "·" : ch
+            ).join("");
             fbEl.style.opacity = "1";
             clearTimeout(fbTimer);
             fbTimer = setTimeout(() => {
@@ -224,18 +231,11 @@ export const barcodeService = {
             }
         }
 
-        function onKeyDown(ev) {
-            if (!ev.key || ev.key === "Unidentified") {
-                // IME character noise: the real text is in barcodeInput.value.
-                // Do NOT touch focus here -- refocusing mid-composition kills the
-                // IME session on this hardware.
-                return;
-            }
-
-            // On a REAL key, if focus is not on a user-editable field, pull it
-            // back to our hidden input so the terminating Enter (and the value it
-            // flushes) is ours. This runs only on real keys, never on the
-            // Unidentified IME stream above (mirrors Odoo core's mobile handler).
+        // On a REAL key, if focus is not on a user-editable field, pull it back
+        // to our hidden input so the terminating Enter (and the value it flushes)
+        // is ours. This runs only on real keys, never on the Unidentified IME
+        // stream (mirrors Odoo core's mobile handler).
+        function refocusOnRealKey() {
             if (
                 barcodeInput &&
                 document.activeElement &&
@@ -244,41 +244,59 @@ export const barcodeService = {
             ) {
                 focusCaptureInput();
             }
+        }
+
+        // Don't capture while the user is deliberately typing into a real field
+        // (search boxes, quantity/lot inputs).
+        function isTypingInUserField(target) {
+            return (
+                target !== barcodeInput &&
+                isEditable(target) &&
+                !(target.dataset && target.dataset.enableBarcode)
+            );
+        }
+
+        // Desktop keyboard-wedge: a real printable key never comes from the PDA
+        // laser (that arrives as "Unidentified" above), so gather real keys into
+        // keyBuffer and flush on Enter/Tab or a short pause. We read ev.key
+        // directly, so it works even while the capture input is briefly readonly
+        // for the soft-keyboard trick and the chars never reach its value. The
+        // PDA keeps its own path: keyBuffer stays empty there, so its terminating
+        // Enter still falls through to checkBarcode.
+        function bufferWedgeKey(ev) {
+            // Mirror Odoo core: capture ctrl/alt-modified keys too, because a GS1
+            // label carries its group separator (FNC1) that way. A raw 0x1D
+            // arrives as its own single char; the common Ctrl+] form is mapped to
+            // the real FNC1 so variable-length AIs (lot/serial) stay delimited
+            // and the lot parses on desktop as it does on the PDA. Stray
+            // modifier-key names (Control/Alt/Shift) are stripped by emit()'s
+            // cleanup.
+            keyBuffer += ev.ctrlKey && ev.key === "]" ? GS1_FNC1 : ev.key;
+            clearTimeout(keyBufferTimer);
+            keyBufferTimer = setTimeout(
+                flushKeyBuffer,
+                barcodeService.maxTimeBetweenKeysInMs
+            );
+        }
+
+        function onKeyDown(ev) {
+            if (!ev.key || ev.key === "Unidentified") {
+                // IME character noise: the real text is in barcodeInput.value.
+                // Do NOT touch focus here -- refocusing mid-composition kills the
+                // IME session on this hardware.
+                return;
+            }
+
+            refocusOnRealKey();
 
             const isSpecialKey =
                 !["Control", "Alt"].includes(ev.key) &&
                 (ev.key.length > 1 || ev.metaKey);
             const isEndCharacter = /(Enter|Tab)/.test(ev.key);
+            const typingInUserField = isTypingInUserField(ev.target);
 
-            // Don't capture while the user is deliberately typing into a real
-            // field (search boxes, quantity/lot inputs).
-            const target = ev.target;
-            const typingInUserField =
-                target !== barcodeInput &&
-                isEditable(target) &&
-                !(target.dataset && target.dataset.enableBarcode);
-
-            // Desktop keyboard-wedge: a real printable key never comes from the
-            // PDA laser (that arrives as "Unidentified" above), so gather real
-            // keys into keyBuffer and flush on Enter/Tab or a short pause. We read
-            // ev.key directly, so it works even while the capture input is briefly
-            // readonly for the soft-keyboard trick and the chars never reach its
-            // value. The PDA keeps its own path: keyBuffer stays empty there, so
-            // its terminating Enter still falls through to checkBarcode below.
             if (!typingInUserField && !isSpecialKey && !isEndCharacter) {
-                // Mirror Odoo core: capture ctrl/alt-modified keys too, because a
-                // GS1 label carries its group separator (FNC1) that way. A raw
-                // 0x1D arrives as its own single char; the common Ctrl+] form is
-                // mapped to the real FNC1 so variable-length AIs (lot/serial) stay
-                // delimited and the lot parses on desktop as it does on the PDA.
-                // Stray modifier-key names (Control/Alt/Shift) are stripped by
-                // emit()'s cleanup.
-                keyBuffer += ev.ctrlKey && ev.key === "]" ? GS1_FNC1 : ev.key;
-                clearTimeout(keyBufferTimer);
-                keyBufferTimer = setTimeout(
-                    flushKeyBuffer,
-                    barcodeService.maxTimeBetweenKeysInMs
-                );
+                bufferWedgeKey(ev);
             }
 
             if (isSpecialKey && !isEndCharacter) {
@@ -289,9 +307,9 @@ export const barcodeService = {
             }
 
             if (isEndCharacter) {
-                // A desktop wedge scan ends here (flush the buffer); a PDA/IME scan
-                // has its text in the input value (checkBarcode). keyBuffer is
-                // always empty on the PDA, so it never changes that path.
+                // A desktop wedge scan ends here (flush the buffer); a PDA/IME
+                // scan has its text in the input value (checkBarcode). keyBuffer
+                // is always empty on the PDA, so it never changes that path.
                 if (keyBuffer) {
                     flushKeyBuffer(ev);
                 } else {

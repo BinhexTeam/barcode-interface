@@ -1,5 +1,6 @@
-import {registry} from "@web/core/registry";
+/** @odoo-module **/
 import {_t} from "@web/core/l10n/translation";
+import {registry} from "@web/core/registry";
 
 // Server exceptions whose message is safe to show to operators. Anything
 // else (real internal errors) falls back to a generic message so the PDA

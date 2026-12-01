@@ -31,9 +31,9 @@
                             class="ilx-home-avatar-img"
                             alt="Avatar"
                         />
-                        <span t-else="" class="ilx-home-avatar-text">
-                            <t t-esc="userInitials" />
-                        </span>
+                        <span t-else="" class="ilx-home-avatar-text"><t
+                                t-esc="userInitials"
+                            /></span>
                     </div>
                 </div>
 

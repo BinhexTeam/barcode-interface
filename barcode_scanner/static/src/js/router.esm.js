@@ -1,7 +1,8 @@
+/** @odoo-module **/
 import {Reactive} from "@web/core/utils/reactive";
+import {barcodeScreens} from "@barcode_scanner/js/registries.esm";
 import {browser} from "@web/core/browser/browser";
 import {registry} from "@web/core/registry";
-import {barcodeScreens} from "@barcode_scanner/js/registries.esm";
 
 const HISTORY_LIMIT = 50;
 
@@ -51,19 +52,20 @@ export class BarcodeRouter extends Reactive {
             throw new Error(`Unknown route: ${routeName}`);
         }
 
-        if (params.pickingId !== undefined) {
-            const pickingId = parseInt(params.pickingId, 10);
+        let cleanParams = params;
+        if (cleanParams.pickingId !== undefined) {
+            const pickingId = parseInt(cleanParams.pickingId, 10);
             if (isNaN(pickingId) || pickingId <= 0) {
-                throw new Error(`Invalid pickingId: ${params.pickingId}`);
+                throw new Error(`Invalid pickingId: ${cleanParams.pickingId}`);
             }
-            params = {...params, pickingId};
+            cleanParams = {...cleanParams, pickingId};
         }
-        if (params.picking_id !== undefined) {
-            const pickingId = parseInt(params.picking_id, 10);
+        if (cleanParams.picking_id !== undefined) {
+            const pickingId = parseInt(cleanParams.picking_id, 10);
             if (isNaN(pickingId) || pickingId <= 0) {
-                throw new Error(`Invalid picking_id: ${params.picking_id}`);
+                throw new Error(`Invalid picking_id: ${cleanParams.picking_id}`);
             }
-            params = {...params, picking_id: pickingId};
+            cleanParams = {...cleanParams, picking_id: pickingId};
         }
 
         if (options.clearHistory) {
@@ -78,7 +80,10 @@ export class BarcodeRouter extends Reactive {
             }
         }
 
-        const historyState = this._sanitizeHistoryState({routeName, params});
+        const historyState = this._sanitizeHistoryState({
+            routeName,
+            params: cleanParams,
+        });
         if (options.replace || options.clearHistory) {
             history.replaceState(historyState, "", browser.location.href);
         } else {
@@ -86,7 +91,7 @@ export class BarcodeRouter extends Reactive {
         }
 
         this.currentRoute = {name: routeName};
-        this.routeParams = params;
+        this.routeParams = cleanParams;
     }
 
     goBack(overrides) {

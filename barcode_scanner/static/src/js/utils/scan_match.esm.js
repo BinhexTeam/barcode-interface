@@ -1,3 +1,4 @@
+/** @odoo-module **/
 /**
  * A physical reader can deliver a barcode with surrounding whitespace (a
  * keyboard-wedge prefix/suffix) or in a different letter case than what is
@@ -15,6 +16,12 @@
  *
  * This lives in the scanner core so every feature module (stock, inventory,
  * ...) can match scans the same tolerant way without depending on one another.
+ *
+ * @param {String} value - The scanned barcode value; an empty or
+ *     whitespace-only value yields a null domain.
+ * @param {String} [field="barcode"] - Name of the field to compare.
+ * @returns {Array|null} Single-leaf `=ilike` domain, or null when the value
+ *     is empty.
  */
 export function barcodeMatchDomain(value, field = "barcode") {
     const term = String(value ?? "").trim();
@@ -33,6 +40,12 @@ export function barcodeMatchDomain(value, field = "barcode") {
  *
  * Accepts strings and/or arrays of strings, de-duplicates, and drops empties.
  * Returns a searchRead-ready domain, or null when there is nothing to match.
+ *
+ * @param {String|Array} values - Candidate code(s): strings and/or arrays of
+ *     strings (e.g. the GS1 GTIN variants of one product).
+ * @param {String} [field="barcode"] - Name of the field to compare.
+ * @returns {Array|null} OR-combined tolerant domain, or null when there is
+ *     nothing to match.
  */
 export function barcodeMatchAnyDomain(values, field = "barcode") {
     const terms = [];
