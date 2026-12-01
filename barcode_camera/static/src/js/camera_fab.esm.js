@@ -1,16 +1,22 @@
+/** @odoo-module **/
+import {
+    BarcodeDialog,
+    isBarcodeScannerSupported,
+} from "@web/webclient/barcode/barcode_scanner";
 import {Component, useState} from "@odoo/owl";
-import {BarcodeDialog} from "@web/core/barcode/barcode_dialog";
 import {barcodeAppWidgets} from "@barcode_scanner/js/registries.esm";
-import {isBarcodeScannerSupported} from "@web/core/barcode/barcode_video_scanner";
 import {useService} from "@web/core/utils/hooks";
 
 const SCAN_EVENT = "barcode_scanned";
 
 /**
  * Open Odoo's scanner dialog on the back camera. Settles with the code read, or
- * with null once the dialog closes without one: closed by hand, or after it
- * showed that the camera was refused. (`scanBarcode` from `@web` stays pending
- * then, which would keep the button hidden for good.)
+ * with null once the dialog closes without one: closed by hand, or after the
+ * camera was refused. (`scanBarcode` from `@web` stays pending then, which
+ * would keep the button hidden for good.)
+ *
+ * @param {Object} env the environment of the component opening the dialog
+ * @returns {Promise<String|null>} the code read, or null when none was read
  */
 function readWithCamera(env) {
     return new Promise((resolve) => {
@@ -19,9 +25,10 @@ function readWithCamera(env) {
             {
                 facingMode: "environment",
                 onResult: resolve,
-                // Required by the dialog, which shows a camera error itself and
-                // stays open: the read settles when it is closed (onClose).
-                onError: () => undefined,
+                // The 17.0 dialog closes itself from its own error path, which
+                // already settles the read through onClose; settling here as
+                // well keeps the read from hanging should that ever change.
+                onError: () => resolve(null),
             },
             {
                 // The dialog closes itself before it hands over what it read:
@@ -46,17 +53,19 @@ export class CameraFab extends Component {
 
     setup() {
         this.barcode = useService("barcodeScannerBarcode");
-        // The screens reading scans right now, whichever module they come from.
-        this.readers = useState(this.barcode.readers);
+        // The screens reading scans right now, whichever module they come
+        // from, when the barcode service counts them. The 17.0 barcode
+        // service does not: the button then shows on every screen of the app.
+        this.readers = this.barcode.readers ? useState(this.barcode.readers) : null;
         this.state = useState({scanning: false});
     }
 
     get isVisible() {
-        // Offered while the screen on display reads scans and, like Odoo's own
-        // camera buttons, only when the browser can open the camera (HTTPS or
-        // localhost, with getUserMedia).
+        // Offered while the screen on display reads scans (when the service
+        // counts them) and, like Odoo's own camera buttons, only when the
+        // browser can open the camera (HTTPS or localhost, with getUserMedia).
         return (
-            this.readers.count > 0 &&
+            (!this.readers || this.readers.count > 0) &&
             !this.state.scanning &&
             isBarcodeScannerSupported()
         );

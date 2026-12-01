@@ -21,13 +21,13 @@ Barcode Camera
     :target: http://www.gnu.org/licenses/agpl-3.0-standalone.html
     :alt: License: AGPL-3
 .. |badge3| image:: https://img.shields.io/badge/github-OCA%2Fbarcode--interface-lightgray.png?logo=github
-    :target: https://github.com/OCA/barcode-interface/tree/18.0/barcode_camera
+    :target: https://github.com/OCA/barcode-interface/tree/17.0/barcode_camera
     :alt: OCA/barcode-interface
 .. |badge4| image:: https://img.shields.io/badge/weblate-Translate%20me-F47D42.png
-    :target: https://translation.odoo-community.org/projects/barcode-interface-18-0/barcode-interface-18-0-barcode_camera
+    :target: https://translation.odoo-community.org/projects/barcode-interface-17-0/barcode-interface-17-0-barcode_camera
     :alt: Translate me on Weblate
 .. |badge5| image:: https://img.shields.io/badge/runboat-Try%20me-875A7B.png
-    :target: https://runboat.odoo-community.org/builds?repo=OCA/barcode-interface&target_branch=18.0
+    :target: https://runboat.odoo-community.org/builds?repo=OCA/barcode-interface&target_branch=17.0
     :alt: Try me on Runboat
 
 |badge1| |badge2| |badge3| |badge4| |badge5|
@@ -52,17 +52,18 @@ Usage
 Install ``barcode_camera`` next to a feature module such as
 ``barcode_stock``.
 
-A camera button appears in the bottom-right corner of every screen that
-reads a scan, whichever module it comes from: the home screen, the
-picking list and picking, the move wizard, the selectors, and so on. Tap
-it, point the camera at a barcode, and the scan is processed as if it
-came from a hardware scanner. The codes read are the ones Odoo's scanner
-dialog reads: EAN, UPC, Code 128, Code 39, ITF, QR, Data Matrix and the
-like.
+A camera button appears in the bottom-right corner of the barcode app:
+the home screen, the picking list and picking, the move wizard, the
+selectors, and so on. Tap it, point the camera at a barcode, and the
+scan is processed as if it came from a hardware scanner. The codes read
+are the ones Odoo's scanner dialog reads: EAN, UPC, Code 128, Code 39,
+ITF, QR, Data Matrix and the like.
 
 There is nothing to register for that: a screen reads scans through the
-hooks of ``barcode_scanner`` (``useBarcodeHandler``), which counts the
-screens doing so, and the button shows whenever one does.
+hooks of ``barcode_scanner`` (``useBarcodeHandler``), and the button
+shows on the screens of the app. When the barcode service also counts
+the screens reading scans, the button follows that count and hides where
+no scan is read.
 
 The browser only gives access to the camera in a secure context (HTTPS
 or localhost). Without it, like Odoo's own camera buttons, the button is
@@ -74,7 +75,7 @@ Bug Tracker
 Bugs are tracked on `GitHub Issues <https://github.com/OCA/barcode-interface/issues>`_.
 In case of trouble, please check there if your issue has already been reported.
 If you spotted it first, help us to smash it by providing a detailed and welcomed
-`feedback <https://github.com/OCA/barcode-interface/issues/new?body=module:%20barcode_camera%0Aversion:%2018.0%0A%0A**Steps%20to%20reproduce**%0A-%20...%0A%0A**Current%20behavior**%0A%0A**Expected%20behavior**>`_.
+`feedback <https://github.com/OCA/barcode-interface/issues/new?body=module:%20barcode_camera%0Aversion:%2017.0%0A%0A**Steps%20to%20reproduce**%0A-%20...%0A%0A**Current%20behavior**%0A%0A**Expected%20behavior**>`_.
 
 Do not contact contributors directly about support or help with technical issues.
 
@@ -114,6 +115,6 @@ Current `maintainer <https://odoo-community.org/page/maintainer-role>`__:
 
 |maintainer-szalatyzuzanna| 
 
-This module is part of the `OCA/barcode-interface <https://github.com/OCA/barcode-interface/tree/18.0/barcode_camera>`_ project on GitHub.
+This module is part of the `OCA/barcode-interface <https://github.com/OCA/barcode-interface/tree/17.0/barcode_camera>`_ project on GitHub.
 
 You are welcome to contribute. To learn how please visit https://odoo-community.org/page/Contribute.
