@@ -35,6 +35,11 @@ the input and the steps after it with a reception in several. The lots read are
 kept on their lines (*Lot/Serial Read*) and written on the receipt when it is
 created.
 
+On Odoo 17.0, the chosen shelf is stored on `purchase.order.line` in
+`barcode_dest_location_id` instead of Odoo 18.0's `location_final_id` (which
+does not exist in 17.0). Keep this in mind when upgrading to 18.0 if you need to
+migrate draft or pending purchase order lines to `location_final_id`.
+
 ## Automatic validation
 
 With **Validate automatically** ticked, **Confirm Order** confirms the order on

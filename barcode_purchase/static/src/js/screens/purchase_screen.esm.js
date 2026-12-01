@@ -1,18 +1,21 @@
+/** @odoo-module **/
+
+import {Component, onWillStart, useState} from "@odoo/owl";
 import {
     barcodeMatchAnyDomain,
     barcodeMatchDomain,
 } from "@barcode_scanner/js/utils/scan_match.esm";
-import {Component, onWillStart, useState} from "@odoo/owl";
 import {_t} from "@web/core/l10n/translation";
 import {barcodeScreens} from "@barcode_scanner/js/registries.esm";
+import {roundPrecision} from "@web/core/utils/numbers";
 import {useBarcodeHandler} from "@barcode_scanner/js/hooks/use_barcode_handler.esm";
 import {useBarcodeScanner} from "@barcode_scanner/js/hooks/use_inventory.esm";
-import {roundPrecision} from "@web/core/utils/numbers";
 import {useService} from "@web/core/utils/hooks";
 
 // The products the scanner offers for an order: goods that can be purchased.
+// Odoo 17: a storable product is `type` "product" (18.0 folds it into "consu").
 export const PURCHASABLE_PRODUCTS = [
-    ["type", "=", "consu"],
+    ["type", "in", ["consu", "product"]],
     ["purchase_ok", "=", true],
 ];
 
@@ -76,6 +79,8 @@ export class PurchaseScreen extends Component {
      * Whether a scan must wait because the order is on its way to the server:
      * a scan now would show up on it without being so, then vanish with the
      * screen. Checked again after each lookup, which the save may overtake.
+     *
+     * @returns {Boolean}
      */
     scanMustWait() {
         if (!this.state.saving) {
@@ -160,6 +165,10 @@ export class PurchaseScreen extends Component {
      * `qty` in the product's unit, converted into its purchase unit (24 pieces
      * are 2 Dozens), rounded as that unit rounds. As it comes when the units
      * are unknown.
+     *
+     * @param {Number} qty
+     * @param {Object} product
+     * @returns {Number}
      */
     toPurchaseUnit(qty, product) {
         const from = uomsById?.[product.uom_id?.[0]];
@@ -189,6 +198,10 @@ export class PurchaseScreen extends Component {
      *
      * This is the seam a module that reads richer barcodes patches, to turn a
      * GS1 net weight into the purchase unit.
+     *
+     * @param {Object} scan
+     * @param {Object} product
+     * @returns {Number}
      */
     scannedQuantity(scan, product) {
         const pieces = parseFloat(scan?.qty ?? scan?.quantity ?? 0);
@@ -198,6 +211,10 @@ export class PurchaseScreen extends Component {
     /**
      * One line per product and lot: scanning them again adds to it. A serial
      * number stands for a single unit, so it is listed once.
+     *
+     * @param {Object} product
+     * @param {String} lotName
+     * @param {Number} qty
      */
     addLine(product, lotName, qty) {
         const serial = product.tracking === "serial" && Boolean(lotName);
@@ -231,12 +248,22 @@ export class PurchaseScreen extends Component {
         });
     }
 
-    /** Whether the operator typed a price for the line (0 included). */
+    /**
+     * Whether the operator typed a price for the line (0 included).
+     *
+     * @param {Object} line
+     * @returns {Boolean}
+     */
     hasTypedPrice(line) {
         return line.price_unit !== null && line.price_unit !== "";
     }
 
-    /** The unit price a line will get: the one typed, or the vendor's. */
+    /**
+     * The unit price a line will get: the one typed, or the vendor's.
+     *
+     * @param {Object} line
+     * @returns {Number}
+     */
     linePrice(line) {
         return this.hasTypedPrice(line) ? line.price_unit : line.price_estimate;
     }

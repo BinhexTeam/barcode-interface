@@ -1,4 +1,6 @@
-import {imageUrl} from "@web/core/utils/urls";
+/** @odoo-module **/
+
+import {url} from "@web/core/utils/urls";
 
 /**
  * URL of a record's image, or false when it has none.
@@ -14,9 +16,19 @@ import {imageUrl} from "@web/core/utils/urls";
  * says whether an image exists while keeping every full image off the PDA's
  * connection, and `write_date` versions the URL so a changed image is not
  * served from cache.
+ *
+ * @param {String} model
+ * @param {Object} record
+ * @param {String} [field]
+ * @returns {String|false}
  */
 export function recordImageUrl(model, record, field = "image_128") {
-    return record[field]
-        ? imageUrl(model, record.id, field, {unique: record.write_date})
-        : false;
+    if (!record[field]) {
+        return false;
+    }
+    const params = {model, id: record.id, field};
+    if (record.write_date) {
+        params.unique = record.write_date;
+    }
+    return url("/web/image", params);
 }

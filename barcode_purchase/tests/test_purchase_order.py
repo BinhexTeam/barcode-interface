@@ -1,6 +1,7 @@
 # Copyright 2026 Binhex
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
+from odoo import Command
 from odoo.exceptions import AccessError, UserError
 from odoo.tests.common import TransactionCase, new_test_user
 
@@ -13,13 +14,13 @@ class TestBarcodePurchase(TransactionCase):
         cls.vendor = cls.env["res.partner"].create({"name": "Barcode Vendor"})
         Product = cls.env["product.product"]
         cls.product = Product.create(
-            {"name": "PO Untracked", "is_storable": True, "standard_price": 3}
+            {"name": "PO Untracked", "detailed_type": "product", "standard_price": 3}
         )
         cls.lot_product = Product.create(
-            {"name": "PO Lot", "is_storable": True, "tracking": "lot"}
+            {"name": "PO Lot", "detailed_type": "product", "tracking": "lot"}
         )
         cls.serial_product = Product.create(
-            {"name": "PO Serial", "is_storable": True, "tracking": "serial"}
+            {"name": "PO Serial", "detailed_type": "product", "tracking": "serial"}
         )
         cls.warehouse = warehouse = cls.env["stock.warehouse"].search(
             [("company_id", "=", cls.env.company.id)], limit=1
@@ -66,7 +67,7 @@ class TestBarcodePurchase(TransactionCase):
         by_dozen = self.env["product.product"].create(
             {
                 "name": "PO By Dozen",
-                "is_storable": True,
+                "detailed_type": "product",
                 "standard_price": 3,
                 "uom_po_id": self.env.ref("uom.product_uom_dozen").id,
             }
@@ -118,7 +119,9 @@ class TestBarcodePurchase(TransactionCase):
         self.assertEqual(result["unplaced_lots"], [])
         # Received by the warehouse's own receipt, straight into the shelf.
         self.assertEqual(order.picking_type_id, self.warehouse.in_type_id)
-        self.assertEqual(order.order_line.location_final_id, self.shelf)
+        self.assertEqual(
+            order.order_line.mapped("barcode_dest_location_id"), self.shelf
+        )
         receipt = order.picking_ids
         self.assertEqual(receipt.move_ids.location_dest_id, self.shelf)
         # Every lot sits on the move of its own order line.
@@ -156,6 +159,31 @@ class TestBarcodePurchase(TransactionCase):
         self.assertEqual(
             order._barcode_purchase_unplaced_lots(),
             [f"{self.lot_product.display_name} (LOT-X)"],
+        )
+
+    def test_a_lot_on_a_line_without_move_lines_is_skipped_and_reported(self):
+        """A line whose moves have no move lines is skipped without blocking
+        lot placement on sibling lines, and its lot is reported as unplaced."""
+        result = self.PO.action_barcode_purchase(
+            self.vendor.id,
+            [
+                {"product_id": self.lot_product.id, "qty": 1, "lot_name": "LOT-A"},
+                {"product_id": self.lot_product.id, "qty": 1, "lot_name": "LOT-B"},
+            ],
+            confirm=True,
+        )
+        order = self._order(result)
+        cancelled_line, active_line = order.order_line
+        cancelled_line.move_ids._action_cancel()
+        self.assertFalse(cancelled_line.move_ids.move_line_ids)
+        active_line.move_ids.move_line_ids.lot_name = False
+        order._barcode_purchase_place_lots()
+        self.assertEqual(
+            active_line.move_ids.move_line_ids.mapped("lot_name"), ["LOT-B"]
+        )
+        self.assertEqual(
+            order._barcode_purchase_unplaced_lots(),
+            [f"{self.lot_product.display_name} (LOT-A)"],
         )
 
     def test_a_draft_keeps_its_destination_and_lots_until_confirmed(self):
@@ -210,7 +238,282 @@ class TestBarcodePurchase(TransactionCase):
         # The receipt goes to the input as the route says; the goods end on
         # the shelf, through the steps that follow.
         self.assertEqual(receipt.location_dest_id, self.warehouse.wh_input_stock_loc_id)
-        self.assertEqual(receipt.move_ids.location_final_id, self.shelf)
+        self.assertEqual(receipt.move_ids.move_dest_ids.location_dest_id, self.shelf)
+
+    def test_each_line_keeps_its_own_shelf(self):
+        other_shelf = self.env["stock.location"].create(
+            {
+                "name": "Barcode PO Shelf 2",
+                "usage": "internal",
+                "location_id": self.warehouse.lot_stock_id.id,
+            }
+        )
+        order = self.PO.create(
+            {
+                "partner_id": self.vendor.id,
+                "picking_type_id": self.warehouse.in_type_id.id,
+                "order_line": [
+                    Command.create(
+                        {
+                            "product_id": self.product.id,
+                            "product_qty": 1,
+                            "barcode_dest_location_id": self.shelf.id,
+                        }
+                    ),
+                    Command.create(
+                        {
+                            "product_id": self.product.id,
+                            "product_qty": 1,
+                            "barcode_dest_location_id": other_shelf.id,
+                        }
+                    ),
+                    Command.create({"product_id": self.product.id, "product_qty": 1}),
+                ],
+            }
+        )
+        order.button_confirm()
+        first, second, plain = order.order_line
+        # Each line's own move lands on its own shelf; the line without a
+        # destination keeps the receipt's, and the picking is left alone.
+        self.assertEqual(first.move_ids.location_dest_id, self.shelf)
+        self.assertEqual(second.move_ids.location_dest_id, other_shelf)
+        self.assertEqual(plain.move_ids.location_dest_id, self.warehouse.lot_stock_id)
+        self.assertEqual(
+            order.picking_ids.location_dest_id, self.warehouse.lot_stock_id
+        )
+
+    def test_a_delivery_after_the_receipt_keeps_its_own_destination(self):
+        """An MTO line chains its receipt on to the customer delivery: the shelf
+        chosen on the line stops at the warehouse's receipt chain."""
+        result = self.PO.action_barcode_purchase(
+            self.vendor.id,
+            [{"product_id": self.product.id, "qty": 1}],
+            confirm=True,
+            location_dest_id=self.shelf.id,
+        )
+        order = self._order(result)
+        receipt_move = order.picking_ids.move_ids
+        customers = self.env.ref("stock.stock_location_customers")
+        delivery = self.env["stock.picking"].create(
+            {
+                "picking_type_id": self.warehouse.out_type_id.id,
+                "location_id": self.warehouse.lot_stock_id.id,
+                "location_dest_id": customers.id,
+                "move_ids": [
+                    Command.create(
+                        {
+                            "name": self.product.name,
+                            "product_id": self.product.id,
+                            "product_uom_qty": 1,
+                            "product_uom": self.product.uom_id.id,
+                            "location_id": self.warehouse.lot_stock_id.id,
+                            "location_dest_id": customers.id,
+                        }
+                    )
+                ],
+            }
+        )
+        receipt_move.move_dest_ids = [Command.link(delivery.move_ids.id)]
+        receipt_move.location_dest_id = self.warehouse.lot_stock_id
+        order._barcode_purchase_apply_destination()
+        # The goods end on the shelf; the customer delivery is not the shelf's.
+        self.assertEqual(receipt_move.location_dest_id, self.shelf)
+        self.assertEqual(delivery.move_ids.location_dest_id, customers)
+        self.assertEqual(delivery.location_dest_id, customers)
+
+    def test_done_and_cancelled_moves_keep_their_destination(self):
+        """Re-applying destinations never mutates cancelled or done moves while
+        still routing open receipt moves to the chosen shelf."""
+        other_shelf = self.env["stock.location"].create(
+            {
+                "name": "Barcode PO Other Shelf",
+                "usage": "internal",
+                "location_id": self.warehouse.lot_stock_id.id,
+            }
+        )
+        result = self.PO.action_barcode_purchase(
+            self.vendor.id,
+            [{"product_id": self.product.id, "qty": 1}],
+            confirm=True,
+            location_dest_id=self.shelf.id,
+        )
+        order = self._order(result)
+        line = order.order_line
+        cancelled_move = line.move_ids
+        cancelled_move.location_dest_id = other_shelf
+        order.button_cancel()
+        order.button_draft()
+        order.button_confirm()
+        self.assertEqual(cancelled_move.state, "cancel")
+        self.assertEqual(cancelled_move.location_dest_id, other_shelf)
+
+        done_move = line.move_ids - cancelled_move
+        self.assertEqual(done_move.location_dest_id, self.shelf)
+        done_move.location_dest_id = other_shelf
+        done_move.picked = True
+        done_move.picking_id.button_validate()
+        self.assertEqual(done_move.state, "done")
+        self.assertEqual(done_move.location_dest_id, other_shelf)
+
+        # Re-applying when only cancelled/done moves exist is a no-op.
+        order._barcode_purchase_apply_destination()
+        self.assertEqual(cancelled_move.location_dest_id, other_shelf)
+        self.assertEqual(done_move.location_dest_id, other_shelf)
+
+        # Increasing quantity creates a fresh open receipt move on the same line
+        # and triggers destination application again.
+        line.product_qty = 2
+        open_move = line.move_ids - cancelled_move - done_move
+        self.assertEqual(len(open_move), 1)
+        self.assertNotIn(open_move.state, ("done", "cancel"))
+        open_move.location_dest_id = self.warehouse.lot_stock_id
+        order._barcode_purchase_apply_destination()
+        self.assertEqual(cancelled_move.location_dest_id, other_shelf)
+        self.assertEqual(done_move.location_dest_id, other_shelf)
+        self.assertEqual(open_move.location_dest_id, self.shelf)
+
+    def test_mixed_depth_receipt_chain_updates_every_leaf(self):
+        """When an order line has sibling moves of different chain depths, every
+        terminal leaf move in the warehouse receipt chain receives the shelf."""
+        result = self.PO.action_barcode_purchase(
+            self.vendor.id,
+            [{"product_id": self.product.id, "qty": 1}],
+            confirm=True,
+            location_dest_id=self.shelf.id,
+        )
+        order = self._order(result)
+        line = order.order_line
+        direct_leaf = line.move_ids
+        direct_leaf.location_dest_id = self.warehouse.lot_stock_id
+
+        input_loc = self.warehouse.wh_input_stock_loc_id
+        step_one = self.env["stock.move"].create(
+            {
+                "name": self.product.name,
+                "product_id": self.product.id,
+                "product_uom_qty": 1,
+                "product_uom": self.product.uom_id.id,
+                "location_id": direct_leaf.location_id.id,
+                "location_dest_id": input_loc.id,
+                "picking_type_id": self.warehouse.in_type_id.id,
+                "purchase_line_id": line.id,
+            }
+        )
+        step_two_leaf = self.env["stock.move"].create(
+            {
+                "name": self.product.name,
+                "product_id": self.product.id,
+                "product_uom_qty": 1,
+                "product_uom": self.product.uom_id.id,
+                "location_id": input_loc.id,
+                "location_dest_id": self.warehouse.lot_stock_id.id,
+                "picking_type_id": self.warehouse.int_type_id.id,
+            }
+        )
+        step_one.move_dest_ids = [Command.link(step_two_leaf.id)]
+
+        order._barcode_purchase_apply_destination()
+        self.assertEqual(direct_leaf.location_dest_id, self.shelf)
+        self.assertEqual(step_one.location_dest_id, input_loc)
+        self.assertEqual(step_two_leaf.location_dest_id, self.shelf)
+
+    def test_receipt_chain_walk_is_bounded_and_idempotent(self):
+        """The receipt-chain walk stops at its 10-hop bound, applies the shelf
+        to the move reached at the bound, and is a no-op when re-applied."""
+        result = self.PO.action_barcode_purchase(
+            self.vendor.id,
+            [{"product_id": self.product.id, "qty": 1}],
+            confirm=True,
+            location_dest_id=self.shelf.id,
+        )
+        order = self._order(result)
+        receipt_move = order.order_line.move_ids
+        input_loc = self.warehouse.wh_input_stock_loc_id
+        receipt_move.location_dest_id = input_loc
+
+        Move = self.env["stock.move"]
+        chain = []
+        prev = receipt_move
+        for _step in range(11):
+            nxt = Move.create(
+                {
+                    "name": self.product.name,
+                    "product_id": self.product.id,
+                    "product_uom_qty": 1,
+                    "product_uom": self.product.uom_id.id,
+                    "location_id": input_loc.id,
+                    "location_dest_id": self.warehouse.lot_stock_id.id,
+                    "picking_type_id": self.warehouse.int_type_id.id,
+                }
+            )
+            prev.move_dest_ids = [Command.link(nxt.id)]
+            chain.append(nxt)
+            prev = nxt
+
+        order._barcode_purchase_apply_destination()
+        # Hop 10 reaches chain[9] (0-indexed); earlier moves and chain[10]
+        # beyond the bound keep their own destination.
+        self.assertEqual(receipt_move.location_dest_id, input_loc)
+        for move in chain[:9]:
+            self.assertEqual(move.location_dest_id, self.warehouse.lot_stock_id)
+        self.assertEqual(chain[9].location_dest_id, self.shelf)
+        self.assertEqual(chain[10].location_dest_id, self.warehouse.lot_stock_id)
+
+        # Re-applying when the terminal move is already on the shelf is a no-op.
+        order._barcode_purchase_apply_destination()
+        self.assertEqual(chain[9].location_dest_id, self.shelf)
+        self.assertEqual(chain[10].location_dest_id, self.warehouse.lot_stock_id)
+
+    def test_receipt_chain_handles_diamond_cancelled_and_cyclic_moves(self):
+        """Diamond graphs visit the shared leaf once, cancelled downstream
+        moves stop traversal at their predecessor, and cycles terminate safely."""
+        result = self.PO.action_barcode_purchase(
+            self.vendor.id,
+            [{"product_id": self.product.id, "qty": 1}],
+            confirm=True,
+            location_dest_id=self.shelf.id,
+        )
+        order = self._order(result)
+        receipt_move = order.order_line.move_ids
+        input_loc = self.warehouse.wh_input_stock_loc_id
+        receipt_move.location_dest_id = input_loc
+
+        Move = self.env["stock.move"]
+        base_vals = {
+            "name": self.product.name,
+            "product_id": self.product.id,
+            "product_uom_qty": 1,
+            "product_uom": self.product.uom_id.id,
+            "location_id": input_loc.id,
+            "location_dest_id": self.warehouse.lot_stock_id.id,
+            "picking_type_id": self.warehouse.int_type_id.id,
+        }
+        branch_a = Move.create(base_vals)
+        branch_b = Move.create(base_vals)
+        merge_leaf = Move.create(base_vals)
+        cancelled_step = Move.create(base_vals)
+        cancelled_step._action_cancel()
+
+        receipt_move.move_dest_ids = [Command.set([branch_a.id, branch_b.id])]
+        branch_a.move_dest_ids = [Command.link(merge_leaf.id)]
+        branch_b.move_dest_ids = [Command.link(merge_leaf.id)]
+        merge_leaf.move_dest_ids = [Command.link(cancelled_step.id)]
+
+        order._barcode_purchase_apply_destination()
+        self.assertEqual(receipt_move.location_dest_id, input_loc)
+        self.assertEqual(branch_a.location_dest_id, self.warehouse.lot_stock_id)
+        self.assertEqual(branch_b.location_dest_id, self.warehouse.lot_stock_id)
+        self.assertEqual(merge_leaf.location_dest_id, self.shelf)
+        self.assertEqual(cancelled_step.location_dest_id, self.warehouse.lot_stock_id)
+
+        # Closing the diamond into a cycle terminates cleanly without mutating moves.
+        merge_leaf.location_dest_id = self.warehouse.lot_stock_id
+        merge_leaf.move_dest_ids = [Command.link(receipt_move.id)]
+        order._barcode_purchase_apply_destination()
+        self.assertEqual(branch_a.location_dest_id, self.warehouse.lot_stock_id)
+        self.assertEqual(branch_b.location_dest_id, self.warehouse.lot_stock_id)
+        self.assertEqual(merge_leaf.location_dest_id, self.warehouse.lot_stock_id)
+        self.assertEqual(receipt_move.location_dest_id, input_loc)
 
     def test_two_step_approval(self):
         self.env.company.write(
