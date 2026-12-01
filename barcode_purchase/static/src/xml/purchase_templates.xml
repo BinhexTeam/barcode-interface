@@ -78,8 +78,8 @@
                         style="margin: 0; font-size: 0.8rem;"
                     >ORDER LINES</span>
                     <div class="ilx-po-v2-badge"><t
-                        t-esc="state.lines.length"
-                    /> ITEMS</div>
+                            t-esc="state.lines.length"
+                        /> ITEMS</div>
                 </div>
 
                 <div class="ilx-po-v2-lines-container">
@@ -95,8 +95,8 @@
                                         <t t-esc="line.product_name" />
                                     </h4>
                                     <span class="ilx-po-v2-sku">SKU: <t
-                                        t-esc="line.default_code || 'N/A'"
-                                    /></span>
+                                            t-esc="line.default_code || 'N/A'"
+                                        /></span>
                                 </div>
                                 <button
                                     class="ilx-po-v2-delete"
