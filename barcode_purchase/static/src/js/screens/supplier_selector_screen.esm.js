@@ -1,10 +1,12 @@
-import {barcodeScreens} from "@barcode_scanner/js/registries.esm";
+/** @odoo-module **/
+
 import {Component, onWillStart, useState} from "@odoo/owl";
-import {useService} from "@web/core/utils/hooks";
-import {useBarcodeScanner} from "@barcode_scanner/js/hooks/use_inventory.esm";
-import {useBarcodeHandler} from "@barcode_scanner/js/hooks/use_barcode_handler.esm";
 import {barcodeMatchDomain} from "@barcode_scanner/js/utils/scan_match.esm";
+import {barcodeScreens} from "@barcode_scanner/js/registries.esm";
 import {recordImageUrl} from "@barcode_purchase/js/utils/avatar.esm";
+import {useBarcodeHandler} from "@barcode_scanner/js/hooks/use_barcode_handler.esm";
+import {useBarcodeScanner} from "@barcode_scanner/js/hooks/use_inventory.esm";
+import {useService} from "@web/core/utils/hooks";
 
 // `bin_size` keeps the images themselves off the wire -- see recordImageUrl.
 const AVATAR_FIELDS = ["name", "image_128", "city", "country_id", "write_date"];
@@ -87,6 +89,8 @@ export class SupplierSelectorScreen extends Component {
      * Should the image fail anyway -- no session, no network, a filestore that
      * lost the file -- fall back to the initial rather than leave a broken
      * image in the list.
+     *
+     * @param {Object} record
      */
     onImageError(record) {
         record.image_url = false;

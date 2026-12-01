@@ -1,8 +1,10 @@
+/** @odoo-module **/
+
+import {Component, onWillStart, useState} from "@odoo/owl";
 import {
     PRODUCT_FIELDS,
     PURCHASABLE_PRODUCTS,
 } from "@barcode_purchase/js/screens/purchase_screen.esm";
-import {Component, onWillStart, useState} from "@odoo/owl";
 import {barcodeMatchAnyDomain} from "@barcode_scanner/js/utils/scan_match.esm";
 import {barcodeScreens} from "@barcode_scanner/js/registries.esm";
 import {recordImageUrl} from "@barcode_purchase/js/utils/avatar.esm";
@@ -59,9 +61,9 @@ export class PurchaseProductSelectorScreen extends Component {
     }
 
     async loadProducts() {
-        // Odoo 18: purchasable goods are type "consu".
-        // `bin_size` keeps the images themselves off the wire -- see
-        // recordImageUrl.
+        // Goods that can be purchased: see PURCHASABLE_PRODUCTS (17.0 keeps
+        // storables as type "product"). `bin_size` keeps the images themselves
+        // off the wire -- see recordImageUrl.
         this.state.products = await this.inventory.searchRead(
             "product.product",
             PURCHASABLE_PRODUCTS,
@@ -79,6 +81,8 @@ export class PurchaseProductSelectorScreen extends Component {
      * Should the image fail anyway -- no session, no network, a filestore that
      * lost the file -- fall back to the initial rather than leave a broken
      * image in the list.
+     *
+     * @param {Object} record
      */
     onImageError(record) {
         record.image_url = false;
