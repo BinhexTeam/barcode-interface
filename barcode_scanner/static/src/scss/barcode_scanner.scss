@@ -1744,9 +1744,7 @@
 
 .ilx-picking-move-card.is-highlighted,
 .ilx-picking-done-card.is-highlighted {
-    box-shadow:
-        0 0 0 2px var(--ilx-primary-container),
-        var(--barcode-shadow-soft);
+    box-shadow: 0 0 0 2px var(--ilx-primary-container), var(--barcode-shadow-soft);
 }
 
 .ilx-picking-move-card__top,
@@ -2010,9 +2008,7 @@
     gap: 12px;
     box-shadow: var(--ilx-shadow);
     cursor: pointer;
-    transition:
-        transform 0.15s ease,
-        box-shadow 0.15s ease;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
 .ilx-home-grid-item:hover {
@@ -2548,9 +2544,7 @@
     flex-direction: column;
     gap: 12px;
     cursor: pointer;
-    transition:
-        transform 0.15s ease,
-        box-shadow 0.15s ease;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
 .ilx-kw-picking-card:hover {
@@ -3078,11 +3072,7 @@
     display: flex;
     flex-direction: column;
     background-color: var(--ilx-surface, #f9f9f9);
-    font-family:
-        "Inter",
-        "Inter var",
-        -apple-system,
-        sans-serif;
+    font-family: "Inter", "Inter var", -apple-system, sans-serif;
     color: var(--ilx-on-surface, #1a1c1c);
     overflow: hidden;
 }
