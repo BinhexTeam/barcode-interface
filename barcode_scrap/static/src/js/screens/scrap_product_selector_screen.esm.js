@@ -1,10 +1,12 @@
+/** @odoo-module **/
+
 import {Component, onWillStart, useState} from "@odoo/owl";
+import {SCRAPPABLE_PRODUCTS} from "@barcode_scrap/js/screens/scrap_screen.esm";
 import {_t} from "@web/core/l10n/translation";
 import {barcodeMatchDomain} from "@barcode_scanner/js/utils/scan_match.esm";
 import {barcodeScreens} from "@barcode_scanner/js/registries.esm";
 import {useBarcodeHandler} from "@barcode_scanner/js/hooks/use_barcode_handler.esm";
 import {useBarcodeScanner} from "@barcode_scanner/js/hooks/use_inventory.esm";
-import {SCRAPPABLE_PRODUCTS} from "@barcode_scrap/js/screens/scrap_screen.esm";
 import {useService} from "@web/core/utils/hooks";
 
 /**

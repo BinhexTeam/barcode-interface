@@ -22,13 +22,13 @@ class TestBarcodeScrap(TransactionCase):
             }
         )
         cls.product = cls.env["product.product"].create(
-            {"name": "Scrap Untracked", "is_storable": True}
+            {"name": "Scrap Untracked", "type": "product"}
         )
         cls.lot_product = cls.env["product.product"].create(
-            {"name": "Scrap Lot", "is_storable": True, "tracking": "lot"}
+            {"name": "Scrap Lot", "type": "product", "tracking": "lot"}
         )
         cls.serial_product = cls.env["product.product"].create(
-            {"name": "Scrap Serial", "is_storable": True, "tracking": "serial"}
+            {"name": "Scrap Serial", "type": "product", "tracking": "serial"}
         )
         cls.lot = cls.env["stock.lot"].create(
             {

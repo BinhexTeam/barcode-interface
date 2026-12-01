@@ -1,3 +1,5 @@
+/** @odoo-module **/
+
 import {Component, onWillStart, useEffect, useRef, useState} from "@odoo/owl";
 import {ConfirmationDialog} from "@web/core/confirmation_dialog/confirmation_dialog";
 import {_t} from "@web/core/l10n/translation";
@@ -8,9 +10,9 @@ import {useBarcodeHandler} from "@barcode_scanner/js/hooks/use_barcode_handler.e
 import {useBarcodeScanner} from "@barcode_scanner/js/hooks/use_inventory.esm";
 import {useService} from "@web/core/utils/hooks";
 
-// What the back office's product field offers on a scrap: goods, never a
-// service or a combo, which have no stock to write off.
-export const SCRAPPABLE_PRODUCTS = [["type", "=", "consu"]];
+// What the back office's product field offers on a scrap: storable and
+// consumable goods, never a service, which has no stock to write off.
+export const SCRAPPABLE_PRODUCTS = [["type", "in", ["product", "consu"]]];
 
 /**
  * Scrap lines of one location. The operator scans the goods to write off (a GS1
@@ -194,6 +196,10 @@ export class ScrapScreen extends Component {
      * The lot of the location's stock a name stands for: the one with exactly
      * that name (lots that differ only in case are distinct lots), or else the
      * one it names in another case, when it names a single one.
+     *
+     * @param {Number} productId the product whose lots are looked up
+     * @param {String} lotName the lot/serial name read or typed in
+     * @returns {(Object|null)} the matching stock entry, or null
      */
     findStockLot(productId, lotName) {
         const name = String(lotName || "").trim();
