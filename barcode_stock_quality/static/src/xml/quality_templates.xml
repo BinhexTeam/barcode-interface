@@ -19,9 +19,9 @@
             >
                 <i class="fa fa-check-square-o me-1" /> Quality
                 <div
-                t-if="state.activeTab === 'quality'"
-                class="ilx-kw-tab-indicator"
-            />
+                    t-if="state.activeTab === 'quality'"
+                    class="ilx-kw-tab-indicator"
+                />
             </button>
         </xpath>
         <xpath expr="//div[hasclass('ilx-kw-main-spacer')]" position="before">
@@ -162,12 +162,12 @@
                     <label class="ilx-quality-photo-btn">
                         <i class="fa fa-camera me-1" /> Attach photo evidence
                         <input
-                        type="file"
-                        accept="image/*"
-                        capture="environment"
-                        class="ilx-quality-photo-input"
-                        t-on-change="(ev) => this.onPhotoSelected(inspection, ev)"
-                    />
+                            type="file"
+                            accept="image/*"
+                            capture="environment"
+                            class="ilx-quality-photo-input"
+                            t-on-change="(ev) => this.onPhotoSelected(inspection, ev)"
+                        />
                     </label>
                     <span class="ilx-quality-photo-count" t-if="inspection.photo_count">
                         <t t-esc="inspection.photo_count" /> photo(s)
