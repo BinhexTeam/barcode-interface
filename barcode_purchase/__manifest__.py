@@ -1,6 +1,6 @@
 {
     "name": "Barcode Purchase",
-    "version": "18.0.1.0.0",
+    "version": "18.0.2.0.0",
     "category": "Inventory/Purchase",
     "summary": "Create purchase orders by barcode: scan products against a "
     "vendor and confirm the order from the scanner",

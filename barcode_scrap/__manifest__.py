@@ -1,6 +1,6 @@
 {
     "name": "Barcode Scrap",
-    "version": "18.0.1.0.0",
+    "version": "18.0.2.0.0",
     "category": "Inventory/Inventory",
     "summary": "Scrap damaged or lost goods from the Barcode app",
     "author": "Binhex, Odoo Community Association (OCA)",

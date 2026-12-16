@@ -1,6 +1,6 @@
 {
     "name": "Barcode GS1 Stock",
-    "version": "18.0.1.0.0",
+    "version": "18.0.2.0.0",
     "category": "Inventory/Logistics",
     "summary": "Use the measure on a GS1 label as the quantity picked",
     "author": "Binhex, Odoo Community Association (OCA)",
