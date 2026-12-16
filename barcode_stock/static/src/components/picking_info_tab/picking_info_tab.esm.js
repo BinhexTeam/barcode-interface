@@ -16,9 +16,8 @@ export class PickingInfoTab extends Component {
     get notePlainText() {
         const note = this.props.picking?.note;
         if (!note) return "";
-        const tmp = document.createElement("div");
-        tmp.innerHTML = note;
-        return tmp.textContent || tmp.innerText || "";
+        const doc = new DOMParser().parseFromString(note, "text/html");
+        return doc.body.textContent || "";
     }
 
     onNoteInput(ev) {
