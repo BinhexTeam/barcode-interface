@@ -4,6 +4,8 @@ feature module such as ``barcode_stock`` to get actual operations.
 To build your own feature module, register your pieces into the framework
 registries — no change to the base module is required.
 
+Extensions to barcode must be loaded to `barcode_scanner.assets`.
+
 Register a screen:
 
 ```js

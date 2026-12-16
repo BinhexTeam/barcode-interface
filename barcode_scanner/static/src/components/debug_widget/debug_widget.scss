@@ -10,10 +10,10 @@
 }
 
 .barcode-debug-widget__panel {
-    background: var(--ilx-surface-container-lowest);
+    background: var(--barcode-scanner-surface-container-lowest);
 }
 
-.barcode-debug-widget__fab.ilx-fab {
+.barcode-debug-widget__fab.barcode-scanner-widget {
     border: 0;
     background: var(--bs-danger, #dc3545);
 }

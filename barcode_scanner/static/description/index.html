@@ -410,6 +410,7 @@ actual warehouse operations.</p>
 a feature module such as <tt class="docutils literal">barcode_stock</tt> to get actual operations.</p>
 <p>To build your own feature module, register your pieces into the
 framework registries — no change to the base module is required.</p>
+<p>Extensions to barcode must be loaded to <tt class="docutils literal">barcode_scanner.assets</tt>.</p>
 <p>Register a screen:</p>
 <pre class="code js literal-block">
 <span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="nx">barcodeScreens</span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">&quot;&#64;barcode_scanner/registries.esm&quot;</span><span class="p">;</span><span class="w">

@@ -5,7 +5,7 @@ import {registry} from "@web/core/registry";
 const actionRegistry = registry.category("actions");
 
 /**
- * Add a new function client action which loads the spreadsheet bundle, then
+ * Add a new function client action which loads the Barcode bundle, then
  * launch the actual action.
  * The action should be redefine in the bundle with `{ force: true }`
  * and the actual action component or function
@@ -19,7 +19,7 @@ export function addBarcodeActionLazyLoader(actionName, path, displayName) {
         await loadBundle("barcode_scanner.assets");
 
         if (actionRegistry.get(actionName) === actionLazyLoader) {
-            // At this point, the real spreadsheet client action should be loaded and have
+            // At this point, the real barcode client action should be loaded and have
             // replaced this function in the action registry. If it's not the case,
             // it probably means that there was a crash in the bundle (e.g. syntax
             // error). In this case, this action will remain in the registry, which

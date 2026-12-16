@@ -19,7 +19,7 @@
         </div>
         <button
             type="button"
-            class="barcode-debug-widget__fab ilx-fab"
+            class="barcode-debug-widget__fab barcode-scanner-widget"
             title="Debug"
             aria-label="Debug"
             t-on-click="toggle"
