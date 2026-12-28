@@ -122,8 +122,8 @@
                                             <t t-esc="line.lot_name" /> ·
                                         </t>
                                         On hand: <t
-                                        t-esc="formatQty(line.theoretical_qty)"
-                                    />
+                                            t-esc="formatQty(line.theoretical_qty)"
+                                        />
                                         <t t-if="line.uom">
                                         <t t-esc="line.uom" />
                                     </t>
@@ -205,8 +205,8 @@
                 >
                     <t t-if="state.applying">Applying...</t>
                     <t t-else="">Apply Adjustment (<t
-                        t-esc="countedLines.length"
-                    />)</t>
+                            t-esc="countedLines.length"
+                        />)</t>
                 </button>
             </footer>
         </div>
