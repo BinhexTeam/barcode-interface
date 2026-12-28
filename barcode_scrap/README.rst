@@ -21,13 +21,13 @@ Barcode Scrap
     :target: http://www.gnu.org/licenses/agpl-3.0-standalone.html
     :alt: License: AGPL-3
 .. |badge3| image:: https://img.shields.io/badge/github-OCA%2Fbarcode--interface-lightgray.png?logo=github
-    :target: https://github.com/OCA/barcode-interface/tree/18.0/barcode_scrap
+    :target: https://github.com/OCA/barcode-interface/tree/17.0/barcode_scrap
     :alt: OCA/barcode-interface
 .. |badge4| image:: https://img.shields.io/badge/weblate-Translate%20me-F47D42.png
-    :target: https://translation.odoo-community.org/projects/barcode-interface-18-0/barcode-interface-18-0-barcode_scrap
+    :target: https://translation.odoo-community.org/projects/barcode-interface-17-0/barcode-interface-17-0-barcode_scrap
     :alt: Translate me on Weblate
 .. |badge5| image:: https://img.shields.io/badge/runboat-Try%20me-875A7B.png
-    :target: https://runboat.odoo-community.org/builds?repo=OCA/barcode-interface&target_branch=18.0
+    :target: https://runboat.odoo-community.org/builds?repo=OCA/barcode-interface&target_branch=17.0
     :alt: Try me on Runboat
 
 |badge1| |badge2| |badge3| |badge4| |badge5|
@@ -44,6 +44,13 @@ scrap location exactly as it does from the back office.
 This is a feature module on top of ``barcode_scanner``: it registers its
 own screens, scan handling and home-screen tile into the scanner core
 without patching it, so you install only what you need.
+
+On Odoo 17.0, this module provides its own copy of the 18.0 core model
+``stock.scrap.reason.tag`` (together with
+``stock.scrap.scrap_reason_tag_ids`` and its form view field), since
+scrap reason tags were introduced in Odoo 18.0 core. Keep this in mind
+when upgrading a 17.0 database to 18.0, as ownership of that model and
+field moves to ``stock``.
 
 **Table of contents**
 
@@ -127,7 +134,7 @@ Bug Tracker
 Bugs are tracked on `GitHub Issues <https://github.com/OCA/barcode-interface/issues>`_.
 In case of trouble, please check there if your issue has already been reported.
 If you spotted it first, help us to smash it by providing a detailed and welcomed
-`feedback <https://github.com/OCA/barcode-interface/issues/new?body=module:%20barcode_scrap%0Aversion:%2018.0%0A%0A**Steps%20to%20reproduce**%0A-%20...%0A%0A**Current%20behavior**%0A%0A**Expected%20behavior**>`_.
+`feedback <https://github.com/OCA/barcode-interface/issues/new?body=module:%20barcode_scrap%0Aversion:%2017.0%0A%0A**Steps%20to%20reproduce**%0A-%20...%0A%0A**Current%20behavior**%0A%0A**Expected%20behavior**>`_.
 
 Do not contact contributors directly about support or help with technical issues.
 
@@ -166,6 +173,6 @@ Current `maintainer <https://odoo-community.org/page/maintainer-role>`__:
 
 |maintainer-szalatyzuzanna| 
 
-This module is part of the `OCA/barcode-interface <https://github.com/OCA/barcode-interface/tree/18.0/barcode_scrap>`_ project on GitHub.
+This module is part of the `OCA/barcode-interface <https://github.com/OCA/barcode-interface/tree/17.0/barcode_scrap>`_ project on GitHub.
 
 You are welcome to contribute. To learn how please visit https://odoo-community.org/page/Contribute.
