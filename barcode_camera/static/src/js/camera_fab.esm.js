@@ -1,16 +1,22 @@
+/** @odoo-module **/
+import {
+    BarcodeDialog,
+    isBarcodeScannerSupported,
+} from "@web/webclient/barcode/barcode_scanner";
 import {Component, useState} from "@odoo/owl";
-import {BarcodeDialog} from "@web/core/barcode/barcode_dialog";
 import {barcodeAppWidgets} from "@barcode_scanner/js/registries.esm";
-import {isBarcodeScannerSupported} from "@web/core/barcode/barcode_video_scanner";
 import {useService} from "@web/core/utils/hooks";
 
 const SCAN_EVENT = "barcode_scanned";
 
 /**
  * Open Odoo's scanner dialog on the back camera. Settles with the code read, or
- * with null once the dialog closes without one: closed by hand, or after it
- * showed that the camera was refused. (`scanBarcode` from `@web` stays pending
- * then, which would keep the button hidden for good.)
+ * with null once the dialog closes without one: closed by hand, or on a camera
+ * error. (`scanBarcode` from `@web` stays pending when the dialog is closed by
+ * hand, which would keep the button hidden for good.)
+ *
+ * @param {Object} env the environment of the component opening the dialog
+ * @returns {Promise<String|null>} the code read, or null when none was read
  */
 function readWithCamera(env) {
     return new Promise((resolve) => {
@@ -19,9 +25,14 @@ function readWithCamera(env) {
             {
                 facingMode: "environment",
                 onResult: resolve,
-                // Required by the dialog, which shows a camera error itself and
-                // stays open: the read settles when it is closed (onClose).
-                onError: () => undefined,
+                // The 17.0 dialog closes itself and leaves reporting the error
+                // to the caller.
+                onError: (error) => {
+                    if (error?.message) {
+                        env.services.notification.add(error.message, {type: "warning"});
+                    }
+                    resolve(null);
+                },
             },
             {
                 // The dialog closes itself before it hands over what it read:
