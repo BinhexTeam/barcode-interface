@@ -3,7 +3,7 @@
 
 from unittest.mock import patch
 
-from odoo import Command
+from odoo import Command, fields
 from odoo.exceptions import AccessError, UserError
 from odoo.tests.common import TransactionCase, new_test_user
 
@@ -32,14 +32,14 @@ class TestBarcodeInventoryCount(TransactionCase):
             }
         )
         Product = cls.env["product.product"]
-        cls.product = Product.create({"name": "Count Untracked", "is_storable": True})
+        cls.product = Product.create({"name": "Count Untracked", "type": "product"})
         cls.lot_product = Product.create(
-            {"name": "Count Lot", "is_storable": True, "tracking": "lot"}
+            {"name": "Count Lot", "type": "product", "tracking": "lot"}
         )
         cls.serial_product = Product.create(
-            {"name": "Count Serial", "is_storable": True, "tracking": "serial"}
+            {"name": "Count Serial", "type": "product", "tracking": "serial"}
         )
-        cls.new_product = Product.create({"name": "Count New", "is_storable": True})
+        cls.new_product = Product.create({"name": "Count New", "type": "product"})
         cls.consumable = Product.create({"name": "Count Consumable", "type": "consu"})
         cls.lot = cls.env["stock.lot"].create(
             {
@@ -196,7 +196,7 @@ class TestBarcodeInventoryCount(TransactionCase):
         own_product = self.env["product.product"].create(
             {
                 "name": "Count Own Lot",
-                "is_storable": True,
+                "type": "product",
                 "tracking": "lot",
                 "company_id": self.company.id,
             }
@@ -456,25 +456,19 @@ class TestBarcodeInventoryCount(TransactionCase):
     def test_lot_names_suggested(self):
         other = self.env["res.company"].create({"name": "Barcode Lots Co"})
         self.env["stock.lot"].create(
-            [
-                {
-                    "name": "LOT-ELSEWHERE",
-                    "product_id": self.lot_product.id,
-                    "company_id": other.id,
-                },
-                {
-                    "name": "LOT-SHARED",
-                    "product_id": self.lot_product.id,
-                    "company_id": False,
-                },
-            ]
+            {
+                "name": "LOT-ELSEWHERE",
+                "product_id": self.lot_product.id,
+                "company_id": other.id,
+            }
         )
         names = self.Inventory.action_barcode_lot_names(
             self.location.id, self.lot_product.id
         )
         # The lots a count here can use, as _barcode_resolve_lot finds them.
+        # In 17.0 every lot belongs to a company (company_id is required), so
+        # only the location's company lots are suggested.
         self.assertIn("LOT-COUNT-1", names)
-        self.assertIn("LOT-SHARED", names)
         self.assertNotIn("LOT-ELSEWHERE", names)
         self.assertEqual(
             self.Inventory.action_barcode_lot_names(self.location.id, 0), []
@@ -482,19 +476,26 @@ class TestBarcodeInventoryCount(TransactionCase):
         # Looked up as the operator types, a few at a time.
         lot_names = self.Inventory.action_barcode_lot_names
         self.assertEqual(
-            lot_names(self.location.id, self.lot_product.id, "shared"), ["LOT-SHARED"]
+            lot_names(self.location.id, self.lot_product.id, "count"),
+            ["LOT-COUNT-1"],
         )
         self.assertEqual(
             len(lot_names(self.location.id, self.lot_product.id, "", limit=1)), 1
         )
 
     def test_apply_count_matching_the_stock(self):
+        quant = self.Quant.search(
+            self.Inventory._barcode_count_domain(self.location)
+            + [("product_id", "=", self.product.id)]
+        )
         result = self.Inventory.action_barcode_apply_count(
             self.location.id, [{"product_id": self.product.id, "counted_qty": 10}]
         )
         self.assertEqual(self._qty(self.product), 10)
         # The count is recorded all the same, as the back office does.
         self.assertEqual(result["move_count"], 1)
+        self.assertEqual(self.location.last_inventory_date, fields.Date.today())
+        self.assertEqual(quant.inventory_date, self.location._get_next_inventory_date())
 
     def test_apply_count_over_split_stock(self):
         self.Quant.sudo().create(
