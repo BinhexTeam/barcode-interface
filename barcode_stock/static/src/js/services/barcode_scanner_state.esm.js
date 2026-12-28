@@ -1,3 +1,5 @@
+/** @odoo-module **/
+
 import {roundQty, setQuantityDecimals} from "@barcode_stock/js/utils/quantity.esm";
 import {Reactive} from "@web/core/utils/reactive";
 import {barcodeStartupTasks} from "@barcode_scanner/js/registries.esm";

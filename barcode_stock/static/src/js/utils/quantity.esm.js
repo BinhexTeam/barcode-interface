@@ -1,3 +1,5 @@
+/** @odoo-module **/
+
 import {roundDecimals} from "@web/core/utils/numbers";
 
 /**
@@ -31,5 +33,12 @@ export function setQuantityDecimals(decimals) {
  * @returns {Number} the quantity, rounded
  */
 export function roundQty(value) {
-    return roundDecimals(parseFloat(value) || 0, storedDecimals ?? NOISE_DECIMALS);
+    const decimals = storedDecimals ?? NOISE_DECIMALS;
+    // RoundDecimals rounds half up like the server, but its scaling by a
+    // negative power of ten leaves float noise of its own (0.3 comes back as
+    // 0.30000000000000004); toFixed drops it without rounding the quantity to
+    // another precision.
+    return parseFloat(
+        roundDecimals(parseFloat(value) || 0, decimals).toFixed(decimals)
+    );
 }

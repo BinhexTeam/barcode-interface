@@ -1,8 +1,10 @@
-import {describe, expect, test} from "@odoo/hoot";
+/** @odoo-module **/
+/* global QUnit */
+
 import {PickingListScreen} from "@barcode_stock/js/screens/picking_list_screen.esm";
 
-describe("BarcodeStock", () => {
-    test("grouping levels nest in the order of groupOrder", () => {
+QUnit.module("BarcodeStock", () => {
+    QUnit.test("grouping levels nest in the order of groupOrder", (assert) => {
         const list = Object.create(PickingListScreen.prototype);
         list.state = {groupByLevels: []};
         list.computeGroups = () => undefined;
@@ -10,10 +12,10 @@ describe("BarcodeStock", () => {
         list.groupOrder = ["extra", "date", "state"];
         list.toggleGroupLevel("state");
         list.toggleGroupLevel("extra");
-        expect(list.state.groupByLevels).toEqual(["extra", "state"]);
+        assert.deepEqual(list.state.groupByLevels, ["extra", "state"]);
         list.toggleGroupLevel("date");
-        expect(list.state.groupByLevels).toEqual(["extra", "date", "state"]);
+        assert.deepEqual(list.state.groupByLevels, ["extra", "date", "state"]);
         list.toggleGroupLevel("extra");
-        expect(list.state.groupByLevels).toEqual(["date", "state"]);
+        assert.deepEqual(list.state.groupByLevels, ["date", "state"]);
     });
 });

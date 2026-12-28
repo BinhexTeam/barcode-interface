@@ -21,7 +21,7 @@ class TestBarcodePickLot(TransactionCase):
         cls.shelf_1 = Location.create({"name": "Shelf 1", "location_id": cls.stock.id})
         cls.shelf_2 = Location.create({"name": "Shelf 2", "location_id": cls.stock.id})
         cls.product = cls.env["product.product"].create(
-            {"name": "Duck confit", "is_storable": True, "tracking": "lot"}
+            {"name": "Duck confit", "type": "product", "tracking": "lot"}
         )
         Lot = cls.env["stock.lot"]
         cls.lot_x = Lot.create({"name": "X", "product_id": cls.product.id})
