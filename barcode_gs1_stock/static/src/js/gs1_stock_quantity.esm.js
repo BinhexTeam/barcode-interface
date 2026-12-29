@@ -1,3 +1,5 @@
+/** @odoo-module **/
+
 import {roundDecimals, roundPrecision} from "@web/core/utils/numbers";
 import {BarcodeScannerState} from "@barcode_stock/js/services/barcode_scanner_state.esm";
 import {barcodeStartupTasks} from "@barcode_scanner/js/registries.esm";
@@ -140,7 +142,12 @@ patch(BarcodeScannerState.prototype, {
         let rounded =
             uom.rounding > 0 ? roundPrecision(quantity, uom.rounding) : quantity;
         if (Number.isInteger(this.quantityDigits)) {
-            rounded = roundDecimals(rounded, this.quantityDigits);
+            // 17.0's roundDecimals scales by a negative power of ten and leaves
+            // float noise behind (2.268 comes back as 2.2680000000000002);
+            // toFixed drops it without rounding to another precision.
+            rounded = parseFloat(
+                roundDecimals(rounded, this.quantityDigits).toFixed(this.quantityDigits)
+            );
         }
         return rounded;
     },

@@ -21,7 +21,10 @@ class TestBarcodeGs1StockUserAccess(HttpCase):
 
     def test_employee_reads_the_units_and_the_stored_decimals(self):
         new_test_user(
-            self.env, login="barcode_gs1_stock_employee", groups="base.group_user"
+            self.env,
+            login="barcode_gs1_stock_employee",
+            password="barcode_gs1_stock_employee",
+            groups="base.group_user",
         )
         self.authenticate("barcode_gs1_stock_employee", "barcode_gs1_stock_employee")
         uoms = self.call_kw(
